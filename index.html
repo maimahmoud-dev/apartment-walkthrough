@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="theme-color" content="#0d0f12" />
+<meta name="description" content="A small apartment built in Three.js. Orbit the flat from above or walk through it in first person." />
+<title>Apartment Walkthrough - 3D demo</title>
+<style>
+  :root {
+    --ink: #f2efe9;
+    --muted: #a7a29a;
+    --panel: rgba(16, 18, 22, 0.62);
+    --line: rgba(255, 255, 255, 0.14);
+    --accent: #d8a25f;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #0d0f12;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  #scene {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+  }
+  #scene.is-walking { cursor: move; }
+
+  #ui {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+             max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  #ui button { pointer-events: auto; }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
+    font-weight: 600;
+  }
+  .mark {
+    width: 8px; height: 8px; border-radius: 3px;
+    background: var(--accent);
+    box-shadow: 0 0 12px rgba(216, 162, 95, 0.7);
+  }
+  .seg {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .seg-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 8px 16px;
+    min-height: 36px;
+    border-radius: 999px;
+    transition: background 0.18s ease, color 0.18s ease;
+  }
+  .seg-btn.is-on { background: rgba(255, 255, 255, 0.92); color: #16181c; }
+
+  .label {
+    position: fixed;
+    transform: translate(-50%, -50%);
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(12, 14, 18, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    font-size: 10px;
+    letter-spacing: 0.01em;
+    color: #ece7df;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  .label.on { opacity: 1; }
+
+  .foot {
+    position: absolute;
+    left: 0; right: 0;
+    top: max(62px, calc(env(safe-area-inset-top) + 56px));
+    display: flex;
+    justify-content: center;
+  }
+  .hint {
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    font-size: 11.5px;
+    color: var(--muted);
+    transition: opacity 0.6s ease;
+    max-width: min(88vw, 380px);
+    text-align: center;
+  }
+  .hint.fade { opacity: 0; }
+
+  .plan {
+    position: absolute;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: 142px;
+    padding: 7px 9px 6px;
+    border-radius: 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .plan-head {
+    white-space: nowrap;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 8.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .plan-head #plan-room {
+    color: var(--ink);
+    letter-spacing: 0.02em;
+    text-transform: none;
+    font-size: 9.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #plan-svg { display: block; width: 100%; height: auto; }
+
+  .stick {
+    position: absolute;
+    left: max(18px, env(safe-area-inset-left));
+    bottom: max(20px, env(safe-area-inset-bottom));
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    background: rgba(16, 18, 22, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    pointer-events: auto;
+    touch-action: none;
+  }
+  .stick::after {
+    content: "";
+    position: absolute;
+    inset: 26px;
+    border-radius: 50%;
+    border: 1px dashed rgba(255, 255, 255, 0.12);
+  }
+  .knob {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 46px; height: 46px;
+    margin: -23px 0 0 -23px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.88);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    transition: transform 0.06s linear;
+  }
+
+  .loader {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: #0d0f12;
+    transition: opacity 0.5s ease;
+    z-index: 5;
+    padding: 24px;
+    text-align: center;
+  }
+  .loader.gone { opacity: 0; pointer-events: none; }
+  .loader p { margin: 0; font-size: 13px; color: var(--muted); }
+  .ring {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    border-top-color: var(--accent);
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (min-width: 720px) {
+    .plan { width: 176px; }
+    .brand { font-size: 13.5px; }
+  }
+  @media (max-height: 460px) {
+    .plan { width: 104px; }
+    .stick { width: 92px; height: 92px; }
+    .knob { width: 38px; height: 38px; margin: -19px 0 0 -19px; }
+  }
+</style>
+</head>
+<body>
+  <canvas id="scene" aria-label="3D apartment"></canvas>
+
+  <div id="ui">
+    <header class="bar">
+      <div class="brand"><span class="mark" aria-hidden="true"></span><span>Apartment Walkthrough</span></div>
+      <div class="seg" role="group" aria-label="Camera mode">
+        <button type="button" class="seg-btn is-on" data-mode="orbit" aria-pressed="true">Orbit</button>
+        <button type="button" class="seg-btn" data-mode="walk" aria-pressed="false">Walk</button>
+      </div>
+    </header>
+
+    <div id="labels" aria-hidden="true"></div>
+
+    <div class="foot"><div class="hint" id="hint">Drag to orbit, pinch or scroll to zoom</div></div>
+
+    <div class="plan">
+      <div class="plan-head"><span>Floor plan</span><span id="plan-room"></span></div>
+      <svg id="plan-svg" viewBox="-5.5 -4.5 11 9" role="img" aria-label="Floor plan with your position"></svg>
+    </div>
+
+    <div id="stick" class="stick" hidden><div id="knob" class="knob"></div></div>
+
+    <div id="loader" class="loader">
+      <div class="ring"></div>
+      <p>Furnishing the apartment</p>
+    </div>
+
+    <div id="nogl" class="loader" hidden>
+      <p>This browser cannot show WebGL. Open it in a recent Chrome, Safari or Firefox.</p>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
