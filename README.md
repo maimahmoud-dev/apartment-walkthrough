@@ -56,3 +56,9 @@ three.module.min.js   three.js r160, vendored so the demo has no CDN dependency
 الحركة: الكاميرا بتمشي بارتفاع نظر تقريبًا 1.6 متر، والتصادم بين اللاعب والحيطان بيتحسب بدايرة مقابل مستطيلات، وبيتحل محور محور عشان تزحلقي على الحيطة بدل ما تقفي.
 
 الأداء: حوالي 320 نداء رسم للشقة كلها في وضع الأوربت و80 في وضع المشي لأن اللي وراك بيتشال تلقائيًا، والهندسة كلها low-poly حوالي 8 آلاف مثلث، ودقة الشاشة محدودة على الموبايل عشان تفضل سريعة.
+
+## Copyright
+
+© 2026 Mai Mahmoud Kamal Muhammed. All rights reserved.
+
+This project and its contents are the property of Mai Mahmoud Kamal Muhammed. It is published for viewing and evaluation only. Copying, reuse, modification or redistribution, in whole or in part, needs prior written permission. See [LICENSE](LICENSE).
